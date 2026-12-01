@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "programvault.zip"
+      - "programvault-upload.zip"
 
 permissions:
   contents: write
@@ -21,9 +21,9 @@ jobs:
         run: |
           python3 - <<'PY'
           import pathlib, zipfile, shutil
-          archive = pathlib.Path("programvault.zip")
+          archive = pathlib.Path("programvault-upload.zip")
           if not archive.exists() or not zipfile.is_zipfile(archive):
-              raise SystemExit("Upload programvault.zip at the repository root.")
+              raise SystemExit("Upload programvault-upload.zip at the repository root.")
           with zipfile.ZipFile(archive) as z:
               bad = z.testzip()
               if bad:
@@ -47,7 +47,7 @@ jobs:
         run: npm run build
       - name: Remove archive and commit the app
         run: |
-          rm -f programvault.zip
+          rm -f programvault-upload.zip
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
