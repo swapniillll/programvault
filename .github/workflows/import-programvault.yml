@@ -24,8 +24,8 @@ jobs:
       - name: Extract project archive
         run: |
           python3 - <<'PY'
-          import base64, pathlib, zipfile
-          encoded = pathlib.Path("programvault-archive.zip.b64").read_text()
+          import base64, pathlib, zipfile, shutil
+          encoded = "".join(pathlib.Path(f"programvault-archive.part{i:02d}").read_text() for i in range(1, 7))
           archive = pathlib.Path("/tmp/programvault.zip")
           archive.write_bytes(base64.b64decode(encoded))
           with zipfile.ZipFile(archive) as z:
@@ -33,7 +33,6 @@ jobs:
           source = pathlib.Path("/tmp/programvault/programvault")
           if not (source / "package.json").exists():
               raise SystemExit("Project archive does not contain programvault/package.json")
-          import shutil
           for item in source.iterdir():
               target = pathlib.Path(".") / item.name
               if item.is_dir():
@@ -52,7 +51,7 @@ jobs:
 
       - name: Commit imported application
         run: |
-          rm -f programvault-archive.zip.b64
+          rm -f programvault-archive.part*
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
