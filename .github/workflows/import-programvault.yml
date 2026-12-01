@@ -1,0 +1,62 @@
+name: Import and verify ProgramVault
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "programvault-archive.zip.b64"
+
+permissions:
+  contents: write
+
+jobs:
+  import-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Extract project archive
+        run: |
+          python3 - <<'PY'
+          import base64, pathlib, zipfile
+          encoded = pathlib.Path("programvault-archive.zip.b64").read_text()
+          archive = pathlib.Path("/tmp/programvault.zip")
+          archive.write_bytes(base64.b64decode(encoded))
+          with zipfile.ZipFile(archive) as z:
+              z.extractall("/tmp/programvault")
+          source = pathlib.Path("/tmp/programvault/programvault")
+          if not (source / "package.json").exists():
+              raise SystemExit("Project archive does not contain programvault/package.json")
+          import shutil
+          for item in source.iterdir():
+              target = pathlib.Path(".") / item.name
+              if item.is_dir():
+                  if target.exists():
+                      shutil.rmtree(target)
+                  shutil.copytree(item, target)
+              else:
+                  shutil.copy2(item, target)
+          PY
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build Next.js app
+        run: npm run build
+
+      - name: Commit imported application
+        run: |
+          rm -f programvault-archive.zip.b64
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Add ProgramVault app and OS practical catalog"
+            git push
+          fi
