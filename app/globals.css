@@ -1,0 +1,38 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --background: #090b0a;
+  --foreground: #f0f2ee;
+}
+
+* { box-sizing: border-box; }
+html { min-height: 100%; background: var(--background); }
+body { min-height: 100vh; margin: 0; background: var(--background); color: var(--foreground); font-family: Arial, Helvetica, sans-serif; -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+
+.ambient { pointer-events: none; position: fixed; z-index: 0; width: 440px; height: 440px; border-radius: 999px; filter: blur(110px); opacity: .075; }
+.ambient-one { top: -260px; left: 12%; background: #8bcf53; }
+.ambient-two { right: -280px; bottom: -280px; background: #497a42; opacity: .06; }
+
+.brand-mark { display: flex; width: 34px; height: 34px; align-items: center; justify-content: center; border: 1px solid #384631; border-radius: 10px; background: linear-gradient(145deg, #1b2718, #101710); color: #b8f36b; box-shadow: inset 0 1px 0 #ffffff0a; }
+.search-shell { border: 1px solid #384535; background: linear-gradient(180deg, #151b14 0%, #111610 100%); box-shadow: 0 12px 45px #00000035, inset 0 1px 0 #ffffff08; transition: border-color .18s ease, box-shadow .18s ease; }
+.search-shell:focus-within { border-color: #8ebc62; box-shadow: 0 0 0 3px #a9e56c12, 0 14px 48px #00000042, inset 0 1px 0 #ffffff0a; }
+.panel { border: 1px solid #252e25; background: linear-gradient(155deg, #121712 0%, #0e120e 100%); box-shadow: 0 18px 60px #00000025, inset 0 1px 0 #ffffff05; }
+.program-row-active { border: 1px solid #34472d; background: linear-gradient(90deg, #1a2616, #151d13); box-shadow: inset 2px 0 0 #b8f36b; }
+.copy-button { background: #b8f36b; box-shadow: 0 5px 18px #9dd85c20; }
+.copy-button:not(:disabled):hover { background: #c8ff80; transform: translateY(-1px); box-shadow: 0 8px 22px #9dd85c30; }
+.copy-button:not(:disabled):active { transform: translateY(0); }
+.code-window { scrollbar-width: thin; scrollbar-color: #3c4939 transparent; }
+.empty-code { background-image: radial-gradient(#43503b 0.6px, transparent 0.6px); background-size: 15px 15px; background-position: center; }
+.vault-orbit { box-shadow: 0 0 60px #98d45b0c, inset 0 1px 0 #ffffff0b; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .vault-orbit { animation: float 5s ease-in-out infinite; }
+  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+}
+
+@media (max-width: 640px) {
+  .ambient { width: 280px; height: 280px; filter: blur(85px); }
+}
