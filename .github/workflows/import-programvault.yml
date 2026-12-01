@@ -1,8 +1,10 @@
-name: Import and verify ProgramVault
+name: Import and build ProgramVault
 
 on:
   push:
     branches: [main]
+    paths:
+      - "programvault.zip"
 
 permissions:
   contents: write
@@ -11,51 +13,25 @@ jobs:
   import-and-build:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
-
-      - name: Recover and extract project archive
+      - name: Verify and extract the uploaded ZIP
         run: |
           python3 - <<'PY'
-          import base64, pathlib, zipfile, shutil, io, string
-          parts = [pathlib.Path(f"programvault-archive.part{i:02d}").read_text().strip() for i in range(1, 7)]
-          encoded = "".join(parts)
-          if len(encoded) % 4:
-              alphabet = string.ascii_letters + string.digits + "+/"
-              prefix = "".join(parts[:5])
-              tail = parts[5]
-              repaired = None
-              for pos in range(len(tail) + 1):
-                  for ch in alphabet:
-                      candidate = prefix + tail[:pos] + ch + tail[pos:]
-                      try:
-                          data = base64.b64decode(candidate, validate=True)
-                          with zipfile.ZipFile(io.BytesIO(data)) as archive:
-                              names = archive.namelist()
-                              if "programvault/package.json" in names and archive.testzip() is None:
-                                  repaired = data
-                                  break
-                      except (ValueError, zipfile.BadZipFile):
-                          pass
-                  if repaired is not None:
-                      break
-              if repaired is None:
-                  raise SystemExit("Archive integrity check failed; refusing to import incomplete files.")
-              data = repaired
-          else:
-              data = base64.b64decode(encoded, validate=True)
-          with zipfile.ZipFile(io.BytesIO(data)) as archive:
-              if archive.testzip() is not None:
-                  raise SystemExit("Archive CRC check failed.")
-              archive.extractall("/tmp/programvault")
+          import pathlib, zipfile, shutil
+          archive = pathlib.Path("programvault.zip")
+          if not archive.exists() or not zipfile.is_zipfile(archive):
+              raise SystemExit("Upload programvault.zip at the repository root.")
+          with zipfile.ZipFile(archive) as z:
+              bad = z.testzip()
+              if bad:
+                  raise SystemExit(f"ZIP CRC check failed at {bad}")
+              z.extractall("/tmp/programvault")
           source = pathlib.Path("/tmp/programvault/programvault")
           if not (source / "package.json").exists():
-              raise SystemExit("Project archive does not contain programvault/package.json")
+              raise SystemExit("ZIP must contain programvault/package.json.")
           for item in source.iterdir():
               target = pathlib.Path(".") / item.name
               if item.is_dir():
@@ -65,16 +41,13 @@ jobs:
               else:
                   shutil.copy2(item, target)
           PY
-
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-
       - name: Build Next.js app
         run: npm run build
-
-      - name: Remove transfer chunks and commit project
+      - name: Remove archive and commit the app
         run: |
-          rm -f programvault-archive.part*
+          rm -f programvault.zip
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
