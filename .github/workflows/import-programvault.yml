@@ -3,8 +3,6 @@ name: Import and verify ProgramVault
 on:
   push:
     branches: [main]
-    paths:
-      - "programvault-archive.part06"
 
 permissions:
   contents: write
@@ -21,15 +19,40 @@ jobs:
         with:
           node-version: 22
 
-      - name: Extract project archive
+      - name: Recover and extract project archive
         run: |
           python3 - <<'PY'
-          import base64, pathlib, zipfile, shutil
-          encoded = "".join(pathlib.Path(f"programvault-archive.part{i:02d}").read_text() for i in range(1, 7))
-          archive = pathlib.Path("/tmp/programvault.zip")
-          archive.write_bytes(base64.b64decode(encoded))
-          with zipfile.ZipFile(archive) as z:
-              z.extractall("/tmp/programvault")
+          import base64, pathlib, zipfile, shutil, io, string
+          parts = [pathlib.Path(f"programvault-archive.part{i:02d}").read_text().strip() for i in range(1, 7)]
+          encoded = "".join(parts)
+          if len(encoded) % 4:
+              alphabet = string.ascii_letters + string.digits + "+/"
+              prefix = "".join(parts[:5])
+              tail = parts[5]
+              repaired = None
+              for pos in range(len(tail) + 1):
+                  for ch in alphabet:
+                      candidate = prefix + tail[:pos] + ch + tail[pos:]
+                      try:
+                          data = base64.b64decode(candidate, validate=True)
+                          with zipfile.ZipFile(io.BytesIO(data)) as archive:
+                              names = archive.namelist()
+                              if "programvault/package.json" in names and archive.testzip() is None:
+                                  repaired = data
+                                  break
+                      except (ValueError, zipfile.BadZipFile):
+                          pass
+                  if repaired is not None:
+                      break
+              if repaired is None:
+                  raise SystemExit("Archive integrity check failed; refusing to import incomplete files.")
+              data = repaired
+          else:
+              data = base64.b64decode(encoded, validate=True)
+          with zipfile.ZipFile(io.BytesIO(data)) as archive:
+              if archive.testzip() is not None:
+                  raise SystemExit("Archive CRC check failed.")
+              archive.extractall("/tmp/programvault")
           source = pathlib.Path("/tmp/programvault/programvault")
           if not (source / "package.json").exists():
               raise SystemExit("Project archive does not contain programvault/package.json")
@@ -49,7 +72,7 @@ jobs:
       - name: Build Next.js app
         run: npm run build
 
-      - name: Commit imported application
+      - name: Remove transfer chunks and commit project
         run: |
           rm -f programvault-archive.part*
           git config user.name "github-actions[bot]"
