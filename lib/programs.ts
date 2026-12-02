@@ -454,52 +454,74 @@ int main() {
     language: "C++",
     aliases: ["lru", "least recently used", "lru page replacement", "page replacement lru"],
     description: "Replaces the page that has not been used for the longest time.",
-    code: String.raw`#include <bits/stdc++.h>
+    code: String.raw`#include <iostream>
 using namespace std;
 
-int main() {
+int main()
+{
     int n, f;
+    int pages[50], frames[10], lastUsed[10];
+    int fault = 0, hit = 0, time = 0;
+
     cout << "Enter number of pages: ";
     cin >> n;
+
     cout << "Enter number of frames: ";
     cin >> f;
-    vector<int> pages(n);
+
     cout << "Enter reference string: ";
-    for (int i = 0; i < n; i++) {
+    for(int i = 0; i < n; i++)
         cin >> pages[i];
+
+    for(int i = 0; i < f; i++)
+    {
+        frames[i] = -1;
+        lastUsed[i] = -1;
     }
-    vector<int> frames(f, -1);
-    vector<int> lastUsed(f, -1);
-    int fault = 0, hit = 0, time = 0;
-    for (int i = 0; i < n; i++) {
+
+    for(int i = 0; i < n; i++)
+    {
         bool found = false;
         time++;
-        for (int j = 0; j < f; j++) {
-            if (frames[j] == pages[i]) {
+
+        for(int j = 0; j < f; j++)
+        {
+            if(frames[j] == pages[i])
+            {
                 found = true;
                 lastUsed[j] = time;
                 break;
             }
         }
-        if (found) {
+
+        if(found == true)
+        {
             hit++;
         }
-        else {
+        else
+        {
             int pos = -1;
-            for (int j = 0; j < f; j++) {
-                if (frames[j] == -1) {
+
+            for(int j = 0; j < f; j++)
+            {
+                if(frames[j] == -1)
+                {
                     pos = j;
                     break;
                 }
             }
-            if (pos == -1) {
+
+            if(pos == -1)
+            {
                 pos = 0;
-                for (int j = 1; j < f; j++) {
-                    if (lastUsed[j] < lastUsed[pos]) {
+
+                for(int j = 1; j < f; j++)
+                {
+                    if(lastUsed[j] < lastUsed[pos])
                         pos = j;
-                    }
                 }
             }
+
             frames[pos] = pages[i];
             lastUsed[pos] = time;
             fault++;
@@ -507,7 +529,8 @@ int main() {
     }
 
     cout << "\nPage Faults: " << fault;
-    cout << "\nPage Hits: " << hit;
+    cout << "\nPage Hits: " << hit << endl;
+
     return 0;
 }`, 
   },
@@ -518,68 +541,97 @@ int main() {
     language: "C++",
     aliases: ["optimal", "opt", "optimal page replacement", "belady optimal"],
     description: "Replaces the page whose next use is farthest in the future.",
-    code: String.raw`#include <bits/stdc++.h>
+    code: String.raw`#include <iostream>
 using namespace std;
 
-int main() {
+int main()
+{
     int n, f;
+    int pages[50], frames[10];
+    int fault = 0, hit = 0;
+
     cout << "Enter number of pages: ";
     cin >> n;
+
     cout << "Enter number of frames: ";
     cin >> f;
-    vector<int> pages(n);
+
     cout << "Enter reference string: ";
-    for (int i = 0; i < n;  i++) {
+    for(int i = 0; i < n; i++)
         cin >> pages[i];
-    }
-    vector<int> frames(f, -1);
-    int fault = 0, hit = 0;
-    for (int i = 0; i < n; i++) {
+
+    for(int i = 0; i < f; i++)
+        frames[i] = -1;
+
+    for(int i = 0; i < n; i++)
+    {
         bool found = false;
-        for (int j = 0; j < f; j++) {
-            if (frames[j] == pages[i]) {
+
+        for(int j = 0; j < f; j++)
+        {
+            if(frames[j] == pages[i])
+            {
                 found = true;
                 break;
             }
         }
-        if (found) {
+
+        if(found == true)
+        {
             hit++;
         }
-        else {
+        else
+        {
             int pos = -1;
-            for (int j = 0; j < f; j++) {
-                if (frames[j] == -1) {
+
+            for(int j = 0; j < f; j++)
+            {
+                if(frames[j] == -1)
+                {
                     pos = j;
                     break;
                 }
             }
-            if (pos == -1) {
+
+            if(pos == -1)
+            {
                 int farthest = -1;
-                for (int j = 0; j < f; j++) {
+
+                for(int j = 0; j < f; j++)
+                {
                     int next = -1;
-                    for (int k = i + 1; k < n; k++) {
-                        if (frames[j] == pages[k]) {
+
+                    for(int k = i + 1; k < n; k++)
+                    {
+                        if(frames[j] == pages[k])
+                        {
                             next = k;
                             break;
                         }
                     }
-                    if (next == -1) {
+
+                    if(next == -1)
+                    {
                         pos = j;
                         break;
                     }
-                    if (next > farthest) {
+
+                    if(next > farthest)
+                    {
                         farthest = next;
                         pos = j;
                     }
                 }
             }
+
             frames[pos] = pages[i];
             fault++;
         }
     }
 
     cout << "\nPage Faults: " << fault;
-    cout << "\nPage Hits: " << hit;
+    cout << "\nPage Hits: " << hit << endl;
+
     return 0;
 }`, 
   },
